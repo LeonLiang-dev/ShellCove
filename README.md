@@ -16,9 +16,11 @@
 
 ## 下载安装
 
-1. 下载仓库中的 [`ShellCove-1.0.0.dmg`](https://github.com/LeonLiang-dev/ShellCove/raw/main/ShellCove-1.0.0.dmg)
+1. 下载仓库中的 [`ShellCove-1.0.1.dmg`](https://github.com/LeonLiang-dev/ShellCove/raw/main/ShellCove-1.0.1.dmg)
 2. 打开 DMG，将 ShellCove 拖入「应用程序」
 3. 首次打开：**右键 → 「打开」→ 再点「打开」**（当前版本未做开发者签名公证，放行一次即可）
+
+> v1.0.1：修复密码登录时钥匙串授权弹窗反复出现的问题（askpass 读取凭据不再需要每次授权）
 
 ## 从源码构建
 

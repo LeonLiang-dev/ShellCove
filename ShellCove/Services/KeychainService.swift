@@ -7,31 +7,51 @@ enum KeychainService {
     static let serviceName = "dev.leon.shellcove.password"
     private static let service = serviceName
 
-    struct KeychainError: LocalizedError {
-        let status: OSStatus
+    /// security CLI 写入失败时抛出。
+    struct SecurityCLIError: LocalizedError {
+        let stderr: String
+        let terminationStatus: Int32
 
         var errorDescription: String? {
-            SecCopyErrorMessageString(status, nil) as String? ?? "Keychain 错误 \(status)"
+            let trimmed = stderr.trimmingCharacters(in: .whitespacesAndNewlines)
+            return trimmed.isEmpty
+                ? "security 写入钥匙串失败（退出码 \(terminationStatus)）"
+                : trimmed
         }
     }
 
     /// 保存或更新密码。account 使用服务器 UUID，避免与名称重名冲突。
+    ///
+    /// 通过 /usr/bin/security CLI 写入，并把 askpass 脚本用到的 security 工具
+    /// 与 App 自身一起加入 ACL 信任列表：SecItemAdd 创建的条目只信任 App，
+    /// askpass 里的 security 命令每次读取都会弹钥匙串授权窗口。
     static func save(_ password: String, account: String) throws {
-        let data = Data(password.utf8)
-        let query = baseQuery(account: account)
-        let updateAttributes: [String: Any] = [kSecValueData as String: data]
+        delete(account: account)
 
-        let updateStatus = SecItemUpdate(query as CFDictionary, updateAttributes as CFDictionary)
-        if updateStatus == errSecItemNotFound {
-            var addQuery = query
-            addQuery[kSecValueData as String] = data
-            addQuery[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
-            let addStatus = SecItemAdd(addQuery as CFDictionary, nil)
-            guard addStatus == errSecSuccess else {
-                throw KeychainError(status: addStatus)
-            }
-        } else if updateStatus != errSecSuccess {
-            throw KeychainError(status: updateStatus)
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/usr/bin/security")
+        process.arguments = [
+            "add-generic-password",
+            "-s", serviceName,
+            "-a", account,
+            "-T", "/usr/bin/security",
+            "-T", Bundle.main.bundleURL.path,
+            "-w", password
+        ]
+
+        let stderrPipe = Pipe()
+        process.standardError = stderrPipe
+        process.standardOutput = Pipe()
+
+        try process.run()
+        process.waitUntilExit()
+
+        guard process.terminationStatus == 0 else {
+            let stderr = String(
+                data: stderrPipe.fileHandleForReading.readDataToEndOfFile(),
+                encoding: .utf8
+            ) ?? ""
+            throw SecurityCLIError(stderr: stderr, terminationStatus: process.terminationStatus)
         }
     }
 
