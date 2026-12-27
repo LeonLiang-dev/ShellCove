@@ -159,12 +159,13 @@ final class TerminalSessionModel {
     private func handleOutput(_ data: ArraySlice<UInt8>) {
         guard !finalized else { return }
         let chunk = String(decoding: data, as: UTF8.self)
-        let isNoise = ConnectionHints.message(for: chunk, authMode: server.authMode) != nil
-            || chunk.lowercased().contains("warning:")
 
-        if !didConnect, !isNoise {
+        // 只在连接建立前判断连接噪声；连上后用户命令的报错与连接无关，
+        // 也不再向终端注入提示文本，否则会打乱远端 shell 的光标位置，导致新提示符不换行。
+        if !didConnect, !ConnectionHints.isConnectNoise(chunk, authMode: server.authMode) {
             didConnect = true
             phase = .connected
+            hintBuffer = ""
             // 收到第一段正常输出才算连接成功（PRD FR-05）。
             server.lastConnectedAt = Date()
             try? context.save()
@@ -172,7 +173,7 @@ final class TerminalSessionModel {
 
         terminalView?.feed(byteArray: data)
 
-        guard !didEmitHint else { return }
+        guard !didConnect, !didEmitHint else { return }
         hintBuffer.append(chunk)
         if hintBuffer.count > 8192 {
             hintBuffer = String(hintBuffer.suffix(4096))

@@ -109,6 +109,51 @@ final class SSHCommandBuilderTests: XCTestCase {
         )
     }
 
+    func testConnectionHintsIgnoreShellCommandErrors() {
+        XCTAssertNil(
+            ConnectionHints.message(
+                for: "-bash: cd: ls: No such file or directory\r\n",
+                authMode: .keyAgent
+            )
+        )
+        XCTAssertNotNil(
+            ConnectionHints.message(
+                for: "Warning: Identity file /tmp/missing not accessible: No such file or directory.",
+                authMode: .keyAgent
+            )
+        )
+        XCTAssertNotNil(
+            ConnectionHints.message(
+                for: "Load key \"/tmp/missing\": No such file or directory",
+                authMode: .keyAgent
+            )
+        )
+    }
+
+    func testConnectNoiseOnlyTreatsPureWarningsAsNoise() {
+        XCTAssertTrue(
+            ConnectionHints.isConnectNoise(
+                "Warning: Permanently added '10.0.0.1' (ED25519) to the list of known hosts.\r\n",
+                authMode: .keyAgent
+            )
+        )
+        XCTAssertFalse(
+            ConnectionHints.isConnectNoise(
+                "Warning: Permanently added '10.0.0.1' (ED25519) to the list of known hosts.\r\ndeploy@api:~$ ",
+                authMode: .keyAgent
+            )
+        )
+        XCTAssertFalse(
+            ConnectionHints.isConnectNoise("deploy@api:~$ ", authMode: .keyAgent)
+        )
+        XCTAssertTrue(
+            ConnectionHints.isConnectNoise(
+                "deploy@10.0.0.1: Permission denied (publickey).\r\n",
+                authMode: .keyAgent
+            )
+        )
+    }
+
     func testPasswordAuthUsesAskPassEnvironment() {
         let server = Server(
             name: "legacy-vps",

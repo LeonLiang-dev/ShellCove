@@ -34,7 +34,7 @@ clean:
 
 # ==== 发布流水线（PRD M5：签名 → 公证 → 打包）====
 # 与 project.yml 的 MARKETING_VERSION 保持同步；这里只用于产物文件名。
-VERSION := 1.0.0
+VERSION := 1.0.2
 # 使用前填入 Apple Developer 信息（或通过命令行传入）：
 #   make release TEAM=XXXXXXXXXX IDENTITY="Developer ID Application: 你的名字 (XXXXXXXXXX)"
 TEAM ?=

@@ -14,7 +14,10 @@ enum ConnectionHints {
             }
         }
 
-        if text.contains("no such identity") || text.contains("no such file or directory") {
+        // 只匹配 ssh/私钥相关的文件缺失，避免把用户命令的报错当成连接问题。
+        if text.contains("no such identity")
+            || (text.contains("no such file or directory")
+                && (text.contains("identity file") || text.contains("load key") || text.contains("ssh:"))) {
             return "私钥文件不存在或不可读，请检查私钥路径。"
         }
 
@@ -35,5 +38,18 @@ enum ConnectionHints {
         }
 
         return nil
+    }
+
+    /// 判断一段输出是否只是 ssh 自身的连接噪声（此时还不能认为会话已建立）。
+    /// 警告信息可能与远端提示符混在同一段输出里，只有除警告外没有任何内容时才算噪声。
+    static func isConnectNoise(_ output: String, authMode: AuthMode) -> Bool {
+        if message(for: output, authMode: authMode) != nil { return true }
+        guard output.lowercased().contains("warning:") else { return false }
+        // 用 isNewline 分行：Swift 里 "\r\n" 是一个字素，不能用 "\n" 直接切分。
+        let remaining = output
+            .split(whereSeparator: \.isNewline)
+            .filter { !$0.lowercased().contains("warning:") }
+            .joined()
+        return remaining.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 }

@@ -16,10 +16,12 @@
 
 ## 下载安装
 
-1. 下载仓库中的 [`ShellCove-1.0.1.dmg`](https://github.com/LeonLiang-dev/ShellCove/raw/main/ShellCove-1.0.1.dmg)
+1. 下载仓库中的 [`ShellCove-1.0.2.dmg`](https://github.com/LeonLiang-dev/ShellCove/raw/main/ShellCove-1.0.2.dmg)
 2. 打开 DMG，将 ShellCove 拖入「应用程序」
 3. 首次打开：**右键 → 「打开」→ 再点「打开」**（当前版本未做开发者签名公证，放行一次即可）
 
+> v1.0.2：修复命令报错时误弹「私钥文件不存在」提示、以及新命令提示符偶尔不换行的问题
+>
 > v1.0.1：修复密码登录时钥匙串授权弹窗反复出现的问题（askpass 读取凭据不再需要每次授权）
 
 ## 从源码构建
@@ -31,7 +33,7 @@ brew install xcodegen
 
 make gen      # 生成 ShellCove.xcodeproj
 make build    # 构建并运行
-make test     # 运行 48 项单元测试
+make test     # 运行 50 项单元测试
 ```
 
 日常开发也可直接用 SwiftPM：
